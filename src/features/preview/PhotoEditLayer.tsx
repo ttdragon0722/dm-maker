@@ -36,7 +36,8 @@ const ARROW_DELTAS: Record<string, [number, number] | undefined> = {
 }
 
 /** 預覽區照片編輯層：疊在畫布上（canvasRef 之外，輸出不會拍到）。
- *  點選照片顯示選取框與四角控點，拖曳移動/縮放、方向鍵微調位置；右鍵開啟選單（編輯顯示區域、刪除） */
+ *  點選照片顯示選取框與四角控點，拖曳移動/縮放、方向鍵微調位置；
+ *  雙擊直接開啟裁切視窗，右鍵開啟選單（編輯顯示區域、移層、刪除） */
 export function PhotoEditLayer({ zoom }: { zoom: number }) {
   const doc = useDmStore((s) => s.document)
   const updatePhotoBox = useDmStore((s) => s.updatePhotoBox)
@@ -161,6 +162,12 @@ export function PhotoEditLayer({ zoom }: { zoom: number }) {
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerEnd}
               onPointerCancel={handlePointerEnd}
+              onDoubleClick={(event) => {
+                event.stopPropagation()
+                setSelectedId(photo.id)
+                setMenu(null)
+                setCropPhotoId(photo.id)
+              }}
               onContextMenu={(event) => {
                 event.preventDefault()
                 event.stopPropagation()

@@ -23,6 +23,7 @@ import {
   clampPhotoBox,
   cropAspectHeight,
   nudgeBox,
+  withReplacedImage,
   type PhotoBox
 } from '@/domain/photo'
 
@@ -53,6 +54,13 @@ export interface DmState {
   /** 選取照片並要求預覽平滑捲動過去；圖層清單點選時使用 */
   revealPhoto(id: string): void
   updatePhotoBox(id: string, patch: Partial<PhotoBox>): void
+  /** 換掉照片使用的圖片，位置與寬度保持不變（框高依新圖比例重算、裁切重設） */
+  replacePhotoImage(
+    id: string,
+    dataUrl: string,
+    naturalWidth: number,
+    naturalHeight: number
+  ): void
   /** 方向鍵微調位置 */
   nudgePhoto(id: string, dx: number, dy: number): void
   updatePhotoCrop(id: string, crop: PhotoCrop): void
@@ -211,6 +219,18 @@ export const useDmStore = create<DmState>((set) => ({
         ...doc,
         photos: doc.photos.map((photo) =>
           photo.id === id ? { ...photo, ...clampPhotoBox({ ...photo, ...patch }) } : photo
+        )
+      }))
+    ),
+
+  replacePhotoImage: (id, dataUrl, naturalWidth, naturalHeight) =>
+    set((state) =>
+      updateDocument(state, (doc) => ({
+        ...doc,
+        photos: doc.photos.map((photo) =>
+          photo.id === id
+            ? withReplacedImage(photo, dataUrl, naturalWidth, naturalHeight)
+            : photo
         )
       }))
     ),

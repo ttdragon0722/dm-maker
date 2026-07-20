@@ -73,6 +73,27 @@ export function clampCrop(crop: PhotoCrop): PhotoCrop {
   }
 }
 
+/** 換成另一張圖但保留位置與寬度：裁切重設為整張圖，
+ *  框高依新圖比例重算，避免沿用舊圖比例造成顯示內容變形 */
+export function withReplacedImage(
+  photo: DmPhoto,
+  dataUrl: string,
+  naturalWidth: number,
+  naturalHeight: number
+): DmPhoto {
+  const replaced = {
+    ...photo,
+    dataUrl,
+    naturalWidth,
+    naturalHeight,
+    crop: { ...FULL_CROP }
+  }
+  return {
+    ...replaced,
+    ...clampPhotoBox({ ...replaced, height: cropAspectHeight(replaced, photo.height) })
+  }
+}
+
 /** 方向鍵微調照片位置的步進（px）；按住 Shift 用大步進 */
 export const NUDGE_STEP = 1
 export const NUDGE_STEP_FAST = 10

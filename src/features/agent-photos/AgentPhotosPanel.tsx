@@ -5,29 +5,28 @@ import { useDmStore } from '@/store/dm-store'
 import { createPhoto } from '@/domain/photo'
 import { getTemplate } from '@/templates/registry'
 import { AssetDropZone } from '@/features/assets/AssetDropZone'
+import { loadImageSize } from '@/features/assets/load-image'
 import { useAssetLibrary } from '@/features/assets/use-asset-library'
 import { PhotoLayerList } from './PhotoLayerList'
 import type { AssetItem } from '@/shared/ipc-types'
 
 /** 業務照片面板：顯示素材庫圖片，點擊插入 DM 畫布；可複選匯入或直接拖曳照片進來。
- *  插入後在預覽區點選照片：拖曳移動、四角控點縮放、方向鍵微調、右鍵選單（編輯顯示區域／刪除） */
+ *  插入後在預覽區點選照片：拖曳移動、四角控點縮放、方向鍵微調、雙擊編輯顯示區域、右鍵選單 */
 export function AgentPhotosPanel() {
   const document = useDmStore((s) => s.document)
   const addPhoto = useDmStore((s) => s.addPhoto)
   const { assets, status, setStatus, busy, importViaDialog, importFiles } =
     useAssetLibrary('agents')
 
-  const insertPhoto = (asset: AssetItem) => {
+  const insertPhoto = async (asset: AssetItem) => {
     if (!document) return
     const template = getTemplate(document.templateId)
-    const image = new Image()
-    image.onload = () => {
-      addPhoto(
-        createPhoto(asset.dataUrl, image.naturalWidth, image.naturalHeight, template?.width ?? 0)
-      )
+    try {
+      const { naturalWidth, naturalHeight } = await loadImageSize(asset.dataUrl)
+      addPhoto(createPhoto(asset.dataUrl, naturalWidth, naturalHeight, template?.width ?? 0))
+    } catch {
+      setStatus(`無法載入圖片：${asset.fileName}`)
     }
-    image.onerror = () => setStatus(`無法載入圖片：${asset.fileName}`)
-    image.src = asset.dataUrl
   }
 
   if (!document) {
@@ -45,7 +44,7 @@ export function AgentPhotosPanel() {
       <div>
         <h2 className="text-sm font-semibold">業務照片</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          點擊素材即插入 DM。插入後在預覽區點選照片：拖曳移動、拖曳四角縮放、方向鍵微調位置，右鍵可編輯顯示區域或刪除。
+          點擊素材即插入 DM。插入後在預覽區點選照片：拖曳移動、拖曳四角縮放、方向鍵微調位置，雙擊可編輯顯示區域，右鍵可移層或刪除。
         </p>
       </div>
 
@@ -65,7 +64,7 @@ export function AgentPhotosPanel() {
             <button
               key={asset.fileName}
               title={`插入 ${asset.fileName}`}
-              onClick={() => insertPhoto(asset)}
+              onClick={() => void insertPhoto(asset)}
               className="overflow-hidden rounded-md border transition-colors hover:border-primary/60"
             >
               <img

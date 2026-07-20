@@ -7,5 +7,7 @@ export interface DmTemplate {
   name: string
   /** 版型畫布寬度（px），預覽縮放以此為準 */
   width: number
+  /** 版型畫布高度（px），預覽「檢視整張」需要 */
+  height: number
   Layout: ComponentType<{ doc: DmDocument }>
 }

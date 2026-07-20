@@ -7,6 +7,7 @@ import {
   cropAspectHeight,
   dragBox,
   nudgeBox,
+  withReplacedImage,
   dragBoxAspect,
   FULL_CROP,
   PHOTO_MIN_SIZE
@@ -144,5 +145,35 @@ describe('nudgeBox', () => {
   it('不就地修改原方框', () => {
     nudgeBox(box, 5, 5)
     expect(box).toEqual({ x: 100, y: 200, width: 300, height: 150 })
+  })
+})
+
+describe('withReplacedImage', () => {
+  const photo = {
+    id: 'p1',
+    dataUrl: 'old',
+    naturalWidth: 400,
+    naturalHeight: 800,
+    x: 120,
+    y: 300,
+    width: 200,
+    height: 400,
+    crop: { x: 0.2, y: 0.2, width: 0.5, height: 0.5 }
+  }
+
+  it('保留位置與寬度，框高改依新圖比例（不變形）', () => {
+    // 新圖 1000×500（2:1）→ 寬 200 時高應為 100
+    const next = withReplacedImage(photo, 'new', 1000, 500)
+    expect(next).toMatchObject({ id: 'p1', dataUrl: 'new', x: 120, y: 300, width: 200, height: 100 })
+  })
+
+  it('裁切重設為整張圖（舊裁切是對舊圖的比例，不能沿用）', () => {
+    expect(withReplacedImage(photo, 'new', 1000, 500).crop).toEqual(FULL_CROP)
+  })
+
+  it('不就地修改原照片', () => {
+    withReplacedImage(photo, 'new', 1000, 500)
+    expect(photo.dataUrl).toBe('old')
+    expect(photo.crop).toEqual({ x: 0.2, y: 0.2, width: 0.5, height: 0.5 })
   })
 })

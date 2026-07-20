@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ZoomIn, ZoomOut, Maximize } from 'lucide-react'
+import { ZoomIn, ZoomOut, Maximize, Minimize } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useDmStore } from '@/store/dm-store'
@@ -10,6 +10,8 @@ import { PhotoEditLayer } from './PhotoEditLayer'
 const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2]
 const ZOOM_MIN = 0.1
 const ZOOM_MAX = 2
+/** 畫布容器左右內距（對應 p-6），算符合寬度時要扣掉 */
+const CANVAS_PADDING = 48
 
 const clampZoom = (value: number): number => Math.min(Math.max(value, ZOOM_MIN), ZOOM_MAX)
 
@@ -71,11 +73,36 @@ export function PreviewPane() {
   }
 
   const canvasWidth = template?.width ?? 0
+  const canvasHeight = template?.height ?? 0
 
-  const fitWidth = () => {
-    if (!canvasWidth || !scrollRef.current) return
-    const available = scrollRef.current.clientWidth - 48
-    setZoom(clampZoom(available / canvasWidth))
+  // 可視區尺寸會隨視窗與側欄變動，用 ResizeObserver 追蹤才能正確標示按鈕處於哪一邊
+  const [viewport, setViewport] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const measure = () => setViewport({ width: el.clientWidth, height: el.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // 「檢視整張」：寬高都要塞得下，取較小的倍率
+  const fitZoom =
+    canvasWidth > 0 && canvasHeight > 0 && viewport.width > 0 && viewport.height > 0
+      ? clampZoom(
+          Math.min(
+            (viewport.width - CANVAS_PADDING) / canvasWidth,
+            (viewport.height - CANVAS_PADDING) / canvasHeight
+          )
+        )
+      : null
+  const atFitPage = fitZoom !== null && Math.abs(zoom - fitZoom) < 0.005
+
+  /** 在「檢視整張 DM」與「原尺寸 100%」之間切換 */
+  const toggleFitPage = () => {
+    if (fitZoom === null) return
+    setZoom(atFitPage ? 1 : fitZoom)
   }
 
   return (
@@ -92,8 +119,14 @@ export function PreviewPane() {
           <Button size="icon" variant="ghost" onClick={() => stepZoom(1)} title="放大">
             <ZoomIn />
           </Button>
-          <Button size="icon" variant="ghost" onClick={fitWidth} title="符合寬度">
-            <Maximize />
+          <Button
+            size="icon"
+            variant={atFitPage ? 'secondary' : 'ghost'}
+            onClick={toggleFitPage}
+            disabled={fitZoom === null}
+            title={atFitPage ? '放大回原尺寸（100%）' : '縮小以檢視整張 DM'}
+          >
+            {atFitPage ? <Minimize /> : <Maximize />}
           </Button>
           <Separator orientation="vertical" className="mx-2 h-6" />
           {template && (
